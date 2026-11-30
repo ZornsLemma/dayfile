@@ -42,3 +42,5 @@ aider.sh
 aider-diff.sh
 opencode*
 .opencode*
+chat-logs/
+session*

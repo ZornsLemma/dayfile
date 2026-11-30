@@ -52,7 +52,9 @@ As an experiment, I created this project with significant AI assistance:
 
 The bulk of this work took place in July/August/September 2026.
 
-# LLMs used
+# v0.1 development notes
+
+## LLMs used
 
 I interacted with standard free ChatGPT and Grok via the standard chat interface, copying and pasting some small fragments of code in and out. They served primarily for bouncing ideas off as well as offering expert second opinions on things created by other LLMs. To a lesser extent, I also used the various free LLMs available via duck.ai for similar purposes.
 
@@ -95,7 +97,7 @@ Space Bunny Alpha:
 
   Space Bunny Alpha is a stealth model. It is developed and operated by a third-party provider who has chosen to remain anonymous during this preview. 
 
-# Reflections on the development process
+## Reflections on the development process
 
 This is extremely subjective, of course. I was learning the tools and techniques as I went. I also started off with relatively basic free models which were probably competent enough to do a good job in parts but also misled me into thinking I could trust them with the modest architectural aspects of a small and fairly standard Android app like this. This write up is also taking place towards the end of an on-and-off three month development and I might have forgotten precisely how things went.
 
@@ -111,7 +113,7 @@ Overall I don't think the app code is bad or unmaintainable by a human. The comm
 
 I honestly feel the code itself is not bad at all, but the mountain of documentation is just awful. It contains a fair amount of genuine insight, theoretically useful checklists and observations - so I feel I shouldn't delete it - but it's all mixed in with so much fluff, fake process and written in such a pseudo-corporate LLM jargon that it becomes pragmatically worthless except as fodder for future AI interactions. At several points, after extended discussion and code iterations, I asked LLMs to write up human-targeted "pseudo blog post" discussion of the issues we'd covered. While I don't claim these are accurate, free from excessive detail or written in natural language, they are probably some of the more useful LLM documentation outputs.
 
-# In hindsight opinions on the models used
+## In hindsight opinions on the models used
 
 *This is not a formal review.* I used different models at different stages of the project with different tools and different amounts of experience with the LLM-assisted develoment workflow. I just want to note down my honest impressions having completed the first release.
 
@@ -123,5 +125,20 @@ Dots3 also felt powerful, although my experience with it wasn't quite at the lev
 
 The various smaller models all worked adequately well for basic tasks. I generally used them because they were free rather than because I thought they were particularly impressive. If they were all I had, I suspect they could have done more than I asked for - but it was nice to have the bigger guns available.
 
+# v0.2 development notes
 
+v0.2 mainly involved adding support for automatic backups.
 
+opencode was used exclusively for this. Most of the work was done using paid GLM 5.3 Flash compute on openrouter, which cost $13.72. I also used free access to Nemotron 3.5 Super VL for some very light tasks (which it did fine) and to get a second opinion on some technical issues (which wasn't so impressive). Towards the end of development OpenRouter also had free access to ERNIE 5.5 Flash Preview and I used this for some code review and moderately involved code changes. This feels like a solid model and might be a competitor to GLM 5.3 Flash, although it didn't get used on the same kinds of tasks during this development due to timing. If I hadn't had this available, spend on GLM 5.3 Flash compute would likely have been a bit higher (20%?) but it was easily good enough that I didn't feel paying for 5.3 would be worth it for this late-development tweaking and code review.
+
+Free ChatGPT on the web was used to discuss some technical points and get second opinions during implementation. It also updated the Spanish translations with the new strings, although as is generally the case with all LLM-assisted work I was in the loop and offered feedback and requested tweaks. (For example, as ChatGPT didn't have visibility of the code, it couldn't possibly know the context in which some strings were used and that brevity was important. I didn't ask any of the coding models to do the translation as I wanted the best chance of the language being correct and I felt they might not be so strong here.)
+
+## Models used
+
+NVIDIA: Nemotron 3.5 Super VL:
+* NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI screenshots, and video as input and returns text, and is built for long-running agents that combine visual understanding with reasoning and tool use.
+
+  It uses a hybrid Mamba-Transformer architecture with multi-token prediction and supports a 1M-token context. Typical uses include document intelligence, web research, coding validation, customer service, and video understanding. Reasoning is on by default and can be turned off or given a token budget.
+
+Baidu: ERNIE-5.5-Flash-Preview:
+* ERNIE 5.5 Flash Preview is the latest foundation model in the ERNIE family, with comprehensive improvements in coding, agentic capabilities, knowledge work, and deep research. It has 280 billion total parameters, activates 14 billion parameters per token, and supports a context window of 1 million tokens. Its new architecture combines strong model capabilities with efficient inference, delivering generation speeds of more than 200 tokens per second.

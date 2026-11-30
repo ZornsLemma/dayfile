@@ -28,7 +28,7 @@ class ClosedDatabaseRegressionTest : BaseHomeScreenTest() {
     @Test
     fun dataStoreWriteAfterScopeCancelAndDbCloseDoesNotThrow() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
-        val viewModel = buildHomeViewModel { LocalDateTime.of(2026, 8, 1, 12, 0) }
+        val viewModel = buildHomeViewModel(clock = { LocalDateTime.of(2026, 8, 1, 12, 0) })
         launchHomeScreen(viewModel)
 
         // Reproduce the teardown ordering the fix enforces: cancel the scope, THEN close the

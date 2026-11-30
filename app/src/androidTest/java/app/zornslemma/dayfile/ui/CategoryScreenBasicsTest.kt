@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import app.zornslemma.dayfile.R
+import app.zornslemma.dayfile.data.CapitalizationMode
 import app.zornslemma.dayfile.data.EntryEntity
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -287,5 +288,23 @@ class CategoryScreenBasicsTest : BaseCategoryScreenTest() {
         waitUntilCategoryOrder(afterDrag)
         assertDisplayedOrder(listOf("Beta", "Gamma", "Alpha"))
         runBlocking { assertWholeCategoryTable(afterDrag) }
+    }
+
+    @Test
+    fun staleEditRouteExposesTechnicalDetail() {
+        val viewModel = buildCategoryEditViewModel()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.categoriesLoaded.value }
+
+        viewModel.upsertCategory(
+            name = "Ghost",
+            autoCorrect = true,
+            capitalization = CapitalizationMode.NONE,
+            categoryId = 99,
+        )
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { viewModel.errorMessage.value != null }
+
+        val error = viewModel.errorMessage.value!!
+        assertEquals(R.string.message_an_unknown_error_occurred, error.messageResId)
+        assertEquals("Category 99 no longer exists; stale edit route?", error.technicalDetail)
     }
 }

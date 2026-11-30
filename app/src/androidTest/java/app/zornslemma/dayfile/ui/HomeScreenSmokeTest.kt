@@ -28,7 +28,7 @@ class HomeScreenSmokeTest : BaseHomeScreenTest() {
         seedCategory(id = 2, name = "Money", ordering = 1)
         seedCategory(id = 3, name = "Retired", ordering = 2, enabled = false)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         // Phase 1: rendering - enabled categories shown, disabled hidden.
         composeTestRule.onNodeWithText("Diet").assertExists()

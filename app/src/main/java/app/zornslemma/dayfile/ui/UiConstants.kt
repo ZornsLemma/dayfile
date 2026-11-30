@@ -25,7 +25,7 @@ val screenContentHorizontalPadding = 16.dp
 val screenContentVerticalPadding = 8.dp
 
 const val maxCategoryNameLength = 32
-const val maxEntryLength = 512
+const val maxEntryLength = 4096
 
 // Really not sure what to make of this. I've had extensive, confusing and fruitless discussions
 // with various LLMs about this, the actual value, whether it's correct for dark themes or not,

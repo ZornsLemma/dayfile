@@ -21,3 +21,5 @@ At some point I decided to re-generate the square wave so it was less busy and h
 I am moderately satisfied with the result. It isn't terribly original, it doesn't fit the app amazingly well, but it feels OK and not too shoddy or garish. It's growing on me.
 
 The three `app-icon-3-fg.svg`, `app-icon-bg.svg` and `app-icon-3-mono.svg` files are hopefully the correct layers required by Android Studio's icon tool. I used a 95% scaling factor on all three when importing to add a bit more blank space around the edges of the safe area. `app-icon-colour.svg` is a composite of `app-icon-3-fg.svg` and `app-icon-bg.svg`. `feature-graphic.svg` is the same as `app-icon-colour.svg` but with the background sized differently.
+
+notification-icon.svg is a monochrome version of the app icon which has been "fattened up" to work at the much smaller scale of the notification bar.

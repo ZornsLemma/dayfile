@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Failure notifications for automated backups. On API 33+ this is the runtime permission
+         the Settings switch manages; on API <= 32 the platform does not know the string and
+         treats it as an install-time permission (see docs/BACKUP_V2_NOTES.md, "Notifications"). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

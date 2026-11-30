@@ -51,6 +51,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import app.zornslemma.dayfile.R
 import app.zornslemma.dayfile.R.plurals.delete_category_message_with_entries_no_date
 import app.zornslemma.dayfile.R.plurals.delete_category_message_with_entries_range
@@ -63,6 +64,7 @@ import app.zornslemma.dayfile.R.string.move_down
 import app.zornslemma.dayfile.R.string.move_up
 import app.zornslemma.dayfile.data.CategoryEntity
 import app.zornslemma.dayfile.ui.CategoryEditViewModel.DeleteDialogState
+import app.zornslemma.dayfile.ui.components.ErrorDialog
 import app.zornslemma.dayfile.ui.components.MyDropdownMenuItem
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -80,14 +82,15 @@ fun CategoryScreen(
 ) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val deleteDialogState by viewModel.deleteDialogState.collectAsStateWithLifecycle()
-    val errorMessageRes by viewModel.errorMessageRes.collectAsStateWithLifecycle()
+    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.categories_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    // dropUnlessResumed on navigation-causing clicks: see HomeScreen.
+                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_content_description),
@@ -97,7 +100,7 @@ fun CategoryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddCategory) {
+            FloatingActionButton(onClick = dropUnlessResumed(block = onAddCategory)) {
                 Icon(
                     imageVector = Icons.Filled.Add,
                     contentDescription = stringResource(R.string.add_category_content_description),
@@ -130,16 +133,12 @@ fun CategoryScreen(
     // and a save always pops the form immediately, so by the time an error is set this screen is
     // the one composed. That also means a failed save is no longer silent: previously the form
     // popped either way and the write simply vanished.
-    errorMessageRes?.let { messageRes ->
-        AlertDialog(
-            onDismissRequest = viewModel::consumeError,
-            title = { Text(stringResource(R.string.categories_title)) },
-            text = { Text(stringResource(messageRes)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::consumeError) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
+    errorMessage?.let { error ->
+        ErrorDialog(
+            titleResId = R.string.categories_title,
+            messageResId = error.messageResId,
+            technicalDetail = error.technicalDetail,
+            onDismiss = viewModel::consumeError,
         )
     }
 }

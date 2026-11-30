@@ -56,7 +56,7 @@ class HomeScreenSweepTest : BaseHomeScreenTest() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
         seedCategory(id = 2, name = "Money", ordering = 1)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         val offsets = listOf(-2, -1, 0, 1, 2)
         fun dateFor(offset: Int) = today.plusDays(offset.toLong())
@@ -67,7 +67,7 @@ class HomeScreenSweepTest : BaseHomeScreenTest() {
             (1..length).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
 
         // Shadow model of the entry table, keyed by (categoryId, date), updated by each simulated
-        // operation. take(MAX_ENTRY_LENGTH) mirrors the UI's silent maxLength truncation so the
+        // operation. take(maxEntryLength) mirrors the UI's silent maxLength truncation so the
         // model remains correct even if accumulated appends ever reach the limit.
         val model = mutableMapOf<Pair<Long, LocalDate>, String>()
         var currentOffset = 0

@@ -162,9 +162,6 @@ class CategoryEditViewModelTest {
         override fun observeAllCategories(): Flow<List<CategoryEntity>> =
             categories.map { list -> list.sortedWith(compareBy({ it.ordering }, { it.id })) }
 
-        override fun observeAllEnabledCategories(): Flow<List<CategoryEntity>> =
-            categories.map { list -> list.filter { it.enabled } }
-
         override suspend fun updateCategories(categories: List<CategoryEntity>) {
             updateCalls += categories
             val byId = categories.associateBy { it.id }

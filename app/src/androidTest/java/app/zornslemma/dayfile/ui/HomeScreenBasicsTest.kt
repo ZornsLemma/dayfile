@@ -1,5 +1,6 @@
 package app.zornslemma.dayfile.ui
 
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,8 +11,9 @@ import app.zornslemma.dayfile.R
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,7 +37,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         seedCategory(id = 2, name = "Money", ordering = 1)
         seedCategory(id = 3, name = "Retired", ordering = 2, enabled = false)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         composeTestRule.onNodeWithText("Diet").assertExists()
         composeTestRule.onNodeWithText("Money").assertExists()
@@ -47,7 +49,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
         seedCategory(id = 2, name = "Money", ordering = 1)
 
-        val viewModel = buildHomeViewModel { now }
+        val viewModel = buildHomeViewModel(clock = { now })
 
         launchHomeScreen(viewModel)
 
@@ -87,7 +89,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun typingPersistsImmediately() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "salad")
 
@@ -98,7 +100,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun nextDayIsFreshAndProtected() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         goNext()
 
@@ -111,7 +113,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun returningToPreviousDayRestoresFieldFromDatabase() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "salad")
         goNext()
@@ -126,7 +128,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun repeatedAppendsAccumulateWithinSameDay() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "foo")
         type(1L, "bar")
@@ -139,7 +141,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun returningToDayAllowsAppendingToReseededField() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "foo")
         goNext()
@@ -159,7 +161,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun clearingFieldDeletesDatabaseRow() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "temporary")
         runBlocking { assertEntry(1L, today, "temporary") }
@@ -175,7 +177,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun entryTextIsTruncatedToMaxLength() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         // Filling the field exactly to the limit must store every character.
         val full = "a".repeat(maxEntryLength)
@@ -184,7 +186,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
 
         // Typing past the limit must not grow the stored text: the maxLength input
         // transformation truncates (or rejects) whatever would overflow, leaving the original
-        // MAX_ENTRY_LENGTH characters intact. The assertion holds under either implementation,
+        // maxEntryLength characters intact. The assertion holds under either implementation,
         // but would fail loudly if the framework ever started keeping the tail instead.
         type(1L, "b".repeat(10))
         composeTestRule.onNodeWithTag("entry_textfield_1").assertTextEquals(full)
@@ -222,7 +224,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun protectedDayRejectsTyping() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         goNext()
         composeTestRule.onNodeWithContentDescription(protectedDesc).assertExists()
@@ -241,7 +243,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun dayCanBeUnlockedEditedAndReprotected() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         goNext()
         composeTestRule.onNodeWithContentDescription(protectedDesc).assertExists()
@@ -273,7 +275,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         // Noon on the 27th with the shipped 04:00 day-start: the 27th is the current logical
         // day, so no protection icon is shown at all.
         val lateAugustNoon = LocalDateTime.of(2026, 8, 27, 12, 0)
-        val viewModel = buildHomeViewModel { lateAugustNoon }
+        val viewModel = buildHomeViewModel(clock = { lateAugustNoon })
         launchHomeScreen(viewModel)
 
         // Writing the same DataStore key the Settings screen writes simulates the full
@@ -304,7 +306,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
 
         val lateAugustNoon = LocalDateTime.of(2026, 8, 27, 12, 0)
         val yesterday = LocalDate.parse("2026-08-26")
-        val viewModel = buildHomeViewModel { lateAugustNoon }
+        val viewModel = buildHomeViewModel(clock = { lateAugustNoon })
         launchHomeScreen(viewModel)
 
         // Browse back to yesterday, as the user would.
@@ -375,7 +377,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
             HomeLogic.logicalDateFor(smallHours, LocalTime.of(4, 0)),
         )
 
-        launchHomeScreen(buildHomeViewModel { smallHours })
+        launchHomeScreen(buildHomeViewModel(clock = { smallHours }))
 
         composeTestRule.onNodeWithContentDescription(protectedDesc).assertDoesNotExist()
 
@@ -393,7 +395,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
 
     @Test
     fun emptyStateMessageShownWhenNoCategoriesExist() {
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.home_empty_no_categories))
@@ -404,7 +406,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun emptyStateMessageShownWhenAllCategoriesAreDisabled() {
         seedCategory(id = 1, name = "Diet", ordering = 0, enabled = false)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.home_empty_no_enabled_categories))
@@ -421,7 +423,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         val historyDates = mutableListOf<LocalDate>()
 
         launchHomeScreen(
-            buildHomeViewModel { now },
+            buildHomeViewModel(clock = { now }),
             onCategories = { categoriesClicked++ },
             onSettings = { settingsClicked++ },
             onHistory = { historyDates.add(it) },
@@ -442,7 +444,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
     fun datePickerNavigatesToPickedDateAndBack() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "salad")
 
@@ -452,25 +454,21 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         composeTestRule.onNodeWithTag("home_date_label").performClick()
         composeTestRule.waitForIdle()
 
-        // The picker's day cells still expose their full date using the device's FULL format
-        // (see below), so keep that formatter here to match them.
-        val fullFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-
         // Pick the 15th of the same month: the cell is visible in the grid without paging.
         //
         // Material3 day cells do NOT expose their visible day number to semantics at all, as
-        // either text or content description. Each cell instead exposes its full date -
-        // formatted for the device locale using the FULL format Material3 uses - as its TEXT
-        // semantics. The only content descriptions in the dialog belong to the selected cell,
-        // prefixed "Current selection:", and to the month header. We therefore compute the same
-        // FULL-format string rather than hard-coding one, so the matcher tracks the device
-        // locale. If a future Material version changes this convention, the failure mode is a
-        // loud node-not-found here.
+        // either text or content description. Each cell instead exposes its full date as its
+        // TEXT semantics, formatted by Material3's own ICU-based formatter (see
+        // datePickerCellText). The only content descriptions in the dialog belong to the
+        // selected cell, prefixed "Current selection:", and to the month header. We therefore
+        // compute the same string with the same formatter rather than hard-coding one, so the
+        // matcher tracks the device locale. If a future Material version changes this
+        // convention, the failure mode is a loud node-not-found here.
         //
         // Note we deliberately never click the cell matching the currently displayed date:
         // its text would be ambiguous with the home screen label behind the dialog. Picking
         // the 15th while on the 1st, then the 1st while on the 15th, avoids that by design.
-        composeTestRule.onNodeWithText(today.withDayOfMonth(15).format(fullFormat)).performClick()
+        composeTestRule.onNodeWithText(datePickerCellText(today.withDayOfMonth(15))).performClick()
         composeTestRule.onNodeWithText(context.getString(android.R.string.ok)).performClick()
 
         // Confirming the picker changes the selected date out-of-band: dialog -> onDateSelected ->
@@ -491,7 +489,7 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         // The label is matched by tag for the same reason as above.
         composeTestRule.onNodeWithTag("home_date_label").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(today.format(fullFormat)).performClick()
+        composeTestRule.onNodeWithText(datePickerCellText(today)).performClick()
         composeTestRule.onNodeWithText(context.getString(android.R.string.ok)).performClick()
         // Same out-of-band date change as above, in reverse: today is the current logical day, so
         // its field must become editable again. Waiting on that before the assertDoesNotExist is
@@ -504,5 +502,25 @@ class HomeScreenBasicsTest : BaseHomeScreenTest() {
         composeTestRule.onNodeWithContentDescription(protectedDesc).assertDoesNotExist()
         composeTestRule.onNodeWithTag("entry_textfield_1").assertTextEquals("salad")
         runBlocking { assertEntry(1L, today, "salad") }
+    }
+
+    // Material3 does not format day cells with java.time. Its DatePickerFormatter uses the
+    // skeleton below through android.icu.text.DateFormat, with CAPITALIZATION_FOR_STANDALONE
+    // and a GMT timezone. The two engines disagree in some locales (Spanish capitalises the
+    // leading weekday, for example), so mirror Material3 exactly rather than approximating with
+    // DateTimeFormatter.ofLocalizedDate(FULL). The locale comes from the resources
+    // configuration because that is what Material3's LocalConfiguration reads, which is not
+    // necessarily Locale.getDefault() under a per-app language.
+    private fun datePickerCellText(date: LocalDate): String {
+        val locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
+        val format =
+            android.icu.text.DateFormat.getInstanceForSkeleton(
+                DatePickerDefaults.YearMonthWeekdayDaySkeleton,
+                locale,
+            )
+        format.setContext(android.icu.text.DisplayContext.CAPITALIZATION_FOR_STANDALONE)
+        format.timeZone = android.icu.util.TimeZone.GMT_ZONE
+        val utcMidnight = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        return format.format(Date(utcMidnight))
     }
 }

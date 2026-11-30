@@ -33,7 +33,11 @@ abstract class BaseHomeScreenTest : BaseAppTest() {
     // below can read the state they are about to change. Set by launchHomeScreen.
     private var lastLaunchedHomeViewModel: HomeViewModel? = null
 
-    protected fun buildHomeViewModel(clock: () -> LocalDateTime): HomeViewModel {
+    protected fun buildHomeViewModel(
+        clock: () -> LocalDateTime,
+        logDb: app.zornslemma.dayfile.data.SystemDatabase =
+            app.zornslemma.dayfile.data.SystemDatabase.getDatabase(context),
+    ): HomeViewModel {
         // Prevent cross-test pollution: ensure the durable selected-date store has the date that
         // matches the clock we are about to inject, so HomeViewModel picks the right date (and
         // does not read a stale date left behind by a previous test).
@@ -46,6 +50,10 @@ abstract class BaseHomeScreenTest : BaseAppTest() {
                 entryDao = entryDao,
                 categoryDao = categoryDao,
                 historyDao = historyDao,
+                backupLogEventDao = logDb.backupLogEventDao(),
+                trackedBackupFileDao = logDb.trackedBackupFileDao(),
+                database = mainDb,
+                context = context,
                 clock = clock,
             )
             .also { trackViewModel(it) }

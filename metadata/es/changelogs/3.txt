@@ -1,0 +1,7 @@
+- Aumentar el tamaño máximo de una entrada individual de 0,5 KB a 4 KB.
+
+- Añadir opciones de copia de seguridad automática y de limpieza de copias antiguas
+
+- Sustituir la entrada de texto libre por un menú desplegable para seleccionar el periodo de conservación del historial.
+
+- Corregir algunos pequeños problemas con la navegación mediante doble toque.

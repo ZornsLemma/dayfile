@@ -38,7 +38,7 @@ class HomeViewModelTeardownTest : BaseHomeScreenTest() {
     @Test
     fun inputArrivingAfterViewModelTeardownIsDroppedWithoutCrashing() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
-        val homeViewModel = buildHomeViewModel { now }
+        val homeViewModel = buildHomeViewModel(clock = { now })
 
         // Baseline: while the ViewModel is live, an edit reaches the database. Without this the
         // test could pass simply because the pipeline was broken all along.

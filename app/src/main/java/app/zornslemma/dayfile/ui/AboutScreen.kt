@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import app.zornslemma.dayfile.BuildConfig
 import app.zornslemma.dayfile.R
 import app.zornslemma.dayfile.ui.components.BulletPoint
@@ -64,7 +65,8 @@ fun AboutScreen(onBack: () -> Unit, onViewLegalClick: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_about_app_name)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    // dropUnlessResumed on navigation-causing clicks: see HomeScreen.
+                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_content_description),
@@ -180,7 +182,10 @@ fun AboutScreen(onBack: () -> Unit, onViewLegalClick: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // Button to legal screen
-            FilledTonalButton(onClick = onViewLegalClick, shape = MaterialTheme.shapes.small) {
+            FilledTonalButton(
+                onClick = dropUnlessResumed(block = onViewLegalClick),
+                shape = MaterialTheme.shapes.small,
+            ) {
                 Text(stringResource(R.string.button_view_full_legal_information))
             }
             Spacer(modifier = Modifier.height(screenContentVerticalPadding))

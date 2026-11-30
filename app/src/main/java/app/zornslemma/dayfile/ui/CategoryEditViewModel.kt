@@ -1,6 +1,7 @@
 package app.zornslemma.dayfile.ui
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import app.zornslemma.dayfile.data.CategoryRepository
 import app.zornslemma.dayfile.data.EntryDao
 import app.zornslemma.dayfile.data.EntryStats
 import app.zornslemma.dayfile.data.UserVisibleException
+import app.zornslemma.dayfile.data.unclassifiedTechnicalDetail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,19 +56,23 @@ class CategoryEditViewModel(
     // CategoryRepository.upsertCategory(). Both were crashes before this state existed.
     //
     // SettingsViewModel already maps this class of failure onto a message the user sees; this is
-    // the same treatment for category operations. The state is a string resource ID rather than
-    // text so the data layer can choose the wording and the UI localises it.
-    private val _errorMessageRes = MutableStateFlow<Int?>(null)
-    val errorMessageRes: StateFlow<Int?> = _errorMessageRes.asStateFlow()
+    // the same treatment for category operations. The state carries the string resource ID (so the
+    // data layer chooses the wording and the UI localises it) plus the exception's technical
+    // detail, shown beneath the sentence as in the other one-shot dialogs.
+    data class ErrorMessage(@StringRes val messageResId: Int, val technicalDetail: String? = null)
+
+    private val _errorMessage = MutableStateFlow<ErrorMessage?>(null)
+    val errorMessage: StateFlow<ErrorMessage?> = _errorMessage.asStateFlow()
 
     fun consumeError() {
-        _errorMessageRes.value = null
+        _errorMessage.value = null
     }
 
     // Single funnel for the async work below. Cancellation is rethrown rather than reported:
     // it means the ViewModel is going away, not that the user's operation failed. A
     // UserVisibleException carries its own wording; anything else is a defect or an I/O failure
-    // we have no specific message for, and gets the generic one plus a log.
+    // we have no specific message for, and gets the generic one plus the exception's technical
+    // detail (and a log).
     private fun launchCatching(operation: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -75,10 +81,14 @@ class CategoryEditViewModel(
                 throw e
             } catch (e: UserVisibleException) {
                 Log.e(TAG, "$operation failed", e)
-                _errorMessageRes.value = e.resId
+                _errorMessage.value = ErrorMessage(e.resId, e.technicalDetail)
             } catch (e: Exception) {
                 Log.e(TAG, "$operation failed", e)
-                _errorMessageRes.value = R.string.message_an_unknown_error_occurred
+                _errorMessage.value =
+                    ErrorMessage(
+                        R.string.message_an_unknown_error_occurred,
+                        e.unclassifiedTechnicalDetail(),
+                    )
             }
         }
     }
@@ -188,7 +198,11 @@ class CategoryEditViewModel(
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Loading delete statistics failed", e)
-                    _errorMessageRes.value = R.string.message_an_unknown_error_occurred
+                    _errorMessage.value =
+                        ErrorMessage(
+                            R.string.message_an_unknown_error_occurred,
+                            e.unclassifiedTechnicalDetail(),
+                        )
                 }
             }
     }

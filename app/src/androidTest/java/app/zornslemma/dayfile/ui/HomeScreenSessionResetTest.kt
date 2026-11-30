@@ -79,7 +79,7 @@ class HomeScreenSessionResetTest : BaseHomeScreenTest() {
 
     private fun launchHome() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
-        homeViewModel = buildHomeViewModel { now }
+        homeViewModel = buildHomeViewModel(clock = { now })
         // Delegates to the shared launcher rather than calling setContent itself. This used to
         // duplicate it, and so silently missed the wait for the ViewModel's first state - leaving
         // the screen blank (HomeScreen renders nothing at all while uiState is null) and every

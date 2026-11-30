@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import app.zornslemma.dayfile.R
 import app.zornslemma.dayfile.ui.components.MyDropdownMenuItem
 import java.time.Instant
@@ -137,7 +138,8 @@ fun HistoryScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { onBack() }) {
+                    // dropUnlessResumed on navigation-causing clicks: see HomeScreen.
+                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_content_description),

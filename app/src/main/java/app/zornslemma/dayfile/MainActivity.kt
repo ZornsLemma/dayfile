@@ -1,5 +1,6 @@
 package app.zornslemma.dayfile
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,8 +16,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,11 +34,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.zornslemma.dayfile.data.AppStateRepository
+import app.zornslemma.dayfile.data.AutomatedBackupWorker
+import app.zornslemma.dayfile.data.BackupDebugFlags
+import app.zornslemma.dayfile.data.BackupNotifications
 import app.zornslemma.dayfile.data.CategoryRepository
 import app.zornslemma.dayfile.data.HistoryDatabase
 import app.zornslemma.dayfile.data.MainDatabase
 import app.zornslemma.dayfile.data.SettingsRepository
+import app.zornslemma.dayfile.data.SystemDatabase
 import app.zornslemma.dayfile.ui.AboutScreen
+import app.zornslemma.dayfile.ui.BackupLogScreen
+import app.zornslemma.dayfile.ui.BackupLogViewModel
+import app.zornslemma.dayfile.ui.BackupLogViewModelFactory
 import app.zornslemma.dayfile.ui.CategoryAddEditScreen
 import app.zornslemma.dayfile.ui.CategoryEditViewModel
 import app.zornslemma.dayfile.ui.CategoryEditViewModelFactory
@@ -53,16 +64,70 @@ import app.zornslemma.dayfile.ui.SettingsViewModel
 import app.zornslemma.dayfile.ui.SettingsViewModelFactory
 import app.zornslemma.dayfile.ui.theme.AppTheme
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    // A notification gesture (body tap, or the View log action) delivers its entry extra
+    // through the launch intent. Consumed by the composition's entry effect below; fed here
+    // from onCreate (cold start) and onNewIntent (warm app - MainActivity is always its
+    // task's top activity, so SINGLE_TOP delivers the intent here). A plain launcher launch
+    // carries no extra and therefore feeds nothing.
+    private val pendingNotificationEntry = MutableStateFlow<Int?>(null)
+
+    private fun notificationEntryFromIntent(intent: Intent): Int? =
+        if (intent.hasExtra(BackupNotifications.EXTRA_NOTIFICATION_ENTRY)) {
+            intent.getIntExtra(BackupNotifications.EXTRA_NOTIFICATION_ENTRY, -1)
+        } else {
+            null
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // A notification entry is consumed once. On recreation (rotation, process restoration
+        // of a live activity) the system replays the original launch intent - skipping the
+        // seed there means an already-handled entry is not re-applied on top of the restored
+        // nav state. (A genuine cold start has no savedInstanceState and seeds normally.)
+        if (savedInstanceState == null) {
+            pendingNotificationEntry.value = notificationEntryFromIntent(intent)
+        }
+
+        // Make sure the backup schedule matches the settings: if automatic backups are on,
+        // the WorkManager job must exist; if they're off, it must not. Normally this changes
+        // nothing - WorkManager remembers the job across reboots - but it repairs the cases
+        // where it doesn't (a settings-only restore onto a fresh device, a wiped WorkManager
+        // database, a leftover neverRegister QA session). UPDATE keeps the existing schedule
+        // when the interval is unchanged, so an ordinary relaunch does not fire an extra run.
+        // Deliberately ignores grant validity: with a broken grant the job should still run,
+        // fail, and be reported by the warning banner. Off the main thread: this is
+        // WorkManager's first touch, which initializes it. (docs/BACKUP_V2_NOTES.md,
+        // "Scheduling".)
+        lifecycleScope.launch(Dispatchers.IO) {
+            AutomatedBackupWorker.reconcile(applicationContext)
+        }
+
+        // Debug-only QA aid (BackupDebugFlags.testNotification): post the failure notification
+        // on every launch, so its presentation and gestures - icon, BigText body, the View log
+        // action, tap-to-home, auto-cancel - can be exercised on demand instead of once per
+        // compressed attempt. The body is the longest localized sentence the automated path
+        // can produce, so the BigTextStyle layout is what gets exercised. Deliberately not
+        // backed by a log row: the warning banner stays quiet and the log shows nothing - this
+        // aid tests the notification alone, never the machinery behind it.
+        if (BackupDebugFlags.testNotification) {
+            BackupNotifications.postFailure(
+                applicationContext,
+                getString(R.string.backup_location_no_longer_accessible),
+            )
+        }
+
         val database = MainDatabase.getDatabase(applicationContext)
         val settingsRepository = SettingsRepository(applicationContext)
         val historyDao = HistoryDatabase.getDatabase(applicationContext).historyDao()
+        val systemDatabase = SystemDatabase.getDatabase(applicationContext)
         val appStateRepository = AppStateRepository(applicationContext)
         val repository = CategoryRepository(database.categoryDao(), historyDao)
         lifecycleScope.launch {
@@ -98,6 +163,49 @@ class MainActivity : ComponentActivity() {
             AppTheme {
                 val navController = rememberNavController()
 
+                // Notification entry semantics (docs/BACKUP_V2_NOTES.md, "Entry semantics"):
+                // a notification gesture is a directed entry, not a return from absence, so
+                // it is deliberately independent of the 10-minute reset. The application is
+                // always: clear the back stack to home (pop, not navigate-on-top - back from
+                // home must mean "background the app"), then, for the View log entry only,
+                // push the backup log; and cancel the notification (setAutoCancel covers the
+                // body tap, but the action's tap is not auto-cancelled, and cancelling an
+                // already-cancelled notification is a no-op). The duplicate guard stops a
+                // second View log tap from stacking the log again.
+                val pendingNotificationEntry by
+                    this@MainActivity.pendingNotificationEntry.collectAsState()
+
+                // Set when an entry has been applied since the last backgrounding. The reset
+                // observer below reads it to know that the composition's effect already
+                // performed the entry's navigation before ON_RESUME ran, so the reset's own
+                // navigation must yield (see the comment there for the race this closes).
+                var notificationEntryAppliedSincePause by remember { mutableStateOf(false) }
+
+                val applyNotificationEntry: (Int) -> Unit = { entry ->
+                    if (navController.currentDestination?.route != "home") {
+                        navController.popBackStack("home", inclusive = false)
+                    }
+                    if (
+                        entry == BackupNotifications.ENTRY_OPEN_LOG &&
+                            navController.currentDestination?.route != "backupLog"
+                    ) {
+                        navController.navigate("backupLog")
+                    }
+                    BackupNotifications.cancel(applicationContext)
+                }
+
+                // The foreground-tap path: the user pulls the shade while the app is already
+                // resumed, so no ON_RESUME fires and no reset runs - apply immediately. (The
+                // more common backgrounded tap is consumed by the ON_RESUME handler instead,
+                // which claims the entry first; one of the two consumers wins the claim, so
+                // the application never happens twice.)
+                LaunchedEffect(pendingNotificationEntry) {
+                    val entry = pendingNotificationEntry ?: return@LaunchedEffect
+                    this@MainActivity.pendingNotificationEntry.value = null
+                    applyNotificationEntry(entry)
+                    notificationEntryAppliedSincePause = true
+                }
+
                 // When a long reset happens while Home is already the current destination, we
                 // retain that back-stack entry to avoid throwing away its ViewModel and current
                 // field state for no visible benefit. A rememberSaveable date picker, however, is
@@ -117,33 +225,60 @@ class MainActivity : ComponentActivity() {
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
                             Lifecycle.Event.ON_PAUSE -> {
+                                notificationEntryAppliedSincePause = false
                                 lifecycleScope.launch { resetViewModel.onMoveToBackground() }
                             }
                             Lifecycle.Event.ON_RESUME -> {
+                                // A notification entry arriving with this resume (the usual
+                                // backgrounded tap) is claimed here - read and cleared on the
+                                // main thread, before the reset decision - so it cannot race
+                                // the reset's navigation. The entry is applied AFTER the
+                                // reset's: the entry's pop-to-home performs the fresh-session
+                                // navigation itself, and its back story (home at the bottom,
+                                // log on top for the View log action) must not be discarded
+                                // by the reset navigating home behind it. If the entry effect
+                                // already applied an entry since the last pause (a foreground
+                                // tap delivering onNewIntent without a resume), the reset's
+                                // navigation likewise yields - the entry has already done
+                                // that job. The reset's date write and history prune run
+                                // either way.
+                                val claimedEntry = this@MainActivity.pendingNotificationEntry.value
+                                if (claimedEntry != null) {
+                                    this@MainActivity.pendingNotificationEntry.value = null
+                                }
                                 lifecycleScope.launch {
                                     if (resetViewModel.onReturnToForeground()) {
-                                        // A >=10-minute background always starts a new session on
-                                        // the home screen, discarding the back stack - but only
-                                        // navigate when we are not already there. Navigating to
-                                        // home while on home would destroy and recreate the home
-                                        // back-stack entry (fresh HomeViewModel, the focus-restore
-                                        // gate in HomeScreen re-evaluating) for no visible benefit;
-                                        // the existing home entry already observes selectedDate, so
-                                        // the reset's date write propagates to a plain
-                                        // recomposition.
-                                        if (navController.currentDestination?.route != "home") {
-                                            navController.navigate("home") {
-                                                popUpTo(
-                                                    navController.graph.findStartDestination().id
-                                                ) {
-                                                    inclusive = true
+                                        if (
+                                            claimedEntry == null &&
+                                                !notificationEntryAppliedSincePause
+                                        ) {
+                                            // A >=10-minute background always starts a new session
+                                            // on the home screen, discarding the back stack - but
+                                            // only navigate when we are not already there.
+                                            // Navigating to home while on home would destroy and
+                                            // recreate the home back-stack entry (fresh
+                                            // HomeViewModel, the focus-restore gate in HomeScreen
+                                            // re-evaluating) for no visible benefit; the existing
+                                            // home entry already observes selectedDate, so the
+                                            // reset's date write propagates to a plain
+                                            // recomposition.
+                                            if (navController.currentDestination?.route != "home") {
+                                                navController.navigate("home") {
+                                                    popUpTo(
+                                                        navController.graph
+                                                            .findStartDestination()
+                                                            .id
+                                                    ) {
+                                                        inclusive = true
+                                                    }
+                                                    launchSingleTop = true
                                                 }
-                                                launchSingleTop = true
+                                            } else {
+                                                homeSessionResetToken++
                                             }
-                                        } else {
-                                            homeSessionResetToken++
                                         }
                                     }
+                                    claimedEntry?.let { applyNotificationEntry(it) }
                                 }
                             }
                             else -> {}
@@ -196,6 +331,10 @@ class MainActivity : ComponentActivity() {
                                             database.entryDao(),
                                             database.categoryDao(),
                                             historyDao,
+                                            systemDatabase.backupLogEventDao(),
+                                            systemDatabase.trackedBackupFileDao(),
+                                            database,
+                                            applicationContext,
                                         )
                                 )
                             HomeScreen(
@@ -203,6 +342,7 @@ class MainActivity : ComponentActivity() {
                                 onCategories = { navController.navigate("categories") },
                                 onSettings = { navController.navigate("settings") },
                                 onHistory = { date -> navController.navigate("history/${date}") },
+                                onBackupLog = { navController.navigate("backupLog") },
                                 homeSessionResetToken = homeSessionResetToken,
                             )
                         }
@@ -319,14 +459,36 @@ class MainActivity : ComponentActivity() {
                                         SettingsViewModelFactory(
                                             LocalContext.current.applicationContext,
                                             settingsRepository,
+                                            appStateRepository,
                                             database,
                                             historyDao,
+                                            systemDatabase.trackedBackupFileDao(),
                                         )
                                 )
                             SettingsScreen(
                                 viewModel = settingsViewModel,
                                 onBack = { navController.popBackStack() },
                                 onAboutClick = { navController.navigate("about") },
+                                onBackupLogClick = { navController.navigate("backupLog") },
+                            )
+                        }
+                        composable(
+                            route = "backupLog",
+                            enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                            exitTransition = { ExitTransition.None },
+                            popEnterTransition = { EnterTransition.None },
+                            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) },
+                        ) {
+                            val backupLogViewModel: BackupLogViewModel =
+                                viewModel(
+                                    factory =
+                                        BackupLogViewModelFactory(
+                                            systemDatabase.backupLogEventDao()
+                                        )
+                                )
+                            BackupLogScreen(
+                                viewModel = backupLogViewModel,
+                                onBack = { navController.popBackStack() },
                             )
                         }
                         composable(
@@ -381,5 +543,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingNotificationEntry.value = notificationEntryFromIntent(intent)
     }
 }

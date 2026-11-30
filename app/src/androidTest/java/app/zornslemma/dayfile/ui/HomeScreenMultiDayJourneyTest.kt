@@ -72,7 +72,7 @@ class HomeScreenMultiDayJourneyTest : BaseHomeScreenTest() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
         seedCategory(id = 2, name = "Money", ordering = 1)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
         assertProtection(expectedProtected = false)
         verifyModel("initial load")
 

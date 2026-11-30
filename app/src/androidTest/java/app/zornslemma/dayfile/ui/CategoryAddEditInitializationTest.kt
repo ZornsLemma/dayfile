@@ -39,8 +39,7 @@ import org.junit.Test
  * The fake therefore owes us fidelity on the contracts the production code relies on. In particular
  * it reproduces `ORDER BY ordering ASC, id ASC` from the real
  * `observeAllCategories`/`getAllCategories` queries: omitting it would silently reorder categories
- * and could make correct production code look like it had regressed. The unguarded
- * `observeAllEnabledCategories` query genuinely has no ORDER BY, and the fake matches that too.
+ * and could make correct production code look like it had regressed.
  */
 class CategoryAddEditInitializationTest : BaseAppTest() {
 
@@ -174,10 +173,6 @@ class CategoryAddEditInitializationTest : BaseAppTest() {
 
         override fun observeAllCategories(): Flow<List<CategoryEntity>> =
             categoriesFlow.filterNotNull().map { sorted(it) }
-
-        // No ORDER BY on the real query, so none here either.
-        override fun observeAllEnabledCategories(): Flow<List<CategoryEntity>> =
-            observeAllCategories().map { categories -> categories.filter { it.enabled } }
 
         override suspend fun updateCategories(categories: List<CategoryEntity>) {
             val updatedById = categories.associateBy { it.id }

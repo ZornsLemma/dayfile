@@ -80,12 +80,13 @@ class CategoryRepository(private val categoryDao: CategoryDao, private val histo
             // death, say). A bare checkNotNull here threw IllegalStateException into an
             // un-guarded viewModelScope.launch, which takes the process down. UserVisibleException
             // is the data layer's way of saying "this failed in a way the UI can report"; the
-            // message is log-only, and the caller shows the generic failure message.
+            // technical detail is log/dialog-only, and the caller shows the generic failure
+            // message.
             val existingCategory =
                 categoryDao.getCategory(categoryId)
                     ?: throw UserVisibleException(
                         R.string.message_an_unknown_error_occurred,
-                        message = "Category $categoryId no longer exists; stale edit route?",
+                        technicalDetail = "Category $categoryId no longer exists; stale edit route?",
                     )
             val updatedCategory =
                 existingCategory.copy(

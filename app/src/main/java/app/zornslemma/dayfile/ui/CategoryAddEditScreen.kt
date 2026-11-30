@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import app.zornslemma.dayfile.R
 import app.zornslemma.dayfile.data.CapitalizationMode
 import app.zornslemma.dayfile.ui.components.MyDropdownMenuItem
@@ -108,6 +109,12 @@ fun CategoryAddEditScreen(
     var capitalization by rememberSaveable { mutableStateOf(initialCapitalization) }
     var capitalizationExpanded by remember { mutableStateOf(false) }
     var nameErrorRes by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The raw name text the error was set against, saved alongside it. The clearing effect
+    // below must distinguish "the user edited the name" from "the composition was recreated
+    // with the text unchanged" - a configuration change re-runs every LaunchedEffect even
+    // when its key is unchanged, so without this comparison a restored error would be wiped
+    // on rotation, defeating its rememberSaveable.
+    var nameErrorText by rememberSaveable { mutableStateOf<String?>(null) }
 
     val capitalizationOptions = CapitalizationMode.values()
 
@@ -121,7 +128,20 @@ fun CategoryAddEditScreen(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    LaunchedEffect(nameState.text) { nameErrorRes = null }
+    // Clear a stale validation error whenever the name text actually differs from the text
+    // the error was set against (see nameErrorText for why the comparison, not a plain
+    // assignment, is what survives a configuration change). Any edit counts, including a
+    // whitespace-only one: the check is the raw text, exactly as typed. (Any edit shows the user
+    // is addressing this and is enough to dismiss the error - we will still of course do a fresh
+    // check when we save, at which point whitespace-only differences will cause the error to
+    // reappear.)
+    LaunchedEffect(nameState.text) {
+        val text = nameState.text.toString()
+        if (text != nameErrorText) {
+            nameErrorRes = null
+            nameErrorText = null
+        }
+    }
 
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -143,10 +163,13 @@ fun CategoryAddEditScreen(
             text = { Text(stringResource(R.string.discard_changes_message)) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        showDiscardDialog = false
-                        onBack()
-                    }
+                    // Double-tap guard (dropUnlessResumed - see HomeScreen): a second tap
+                    // must not fire onBack() again and pop past the category list.
+                    onClick =
+                        dropUnlessResumed {
+                            showDiscardDialog = false
+                            onBack()
+                        }
                 ) {
                     Text(stringResource(R.string.discard))
                 }
@@ -171,7 +194,10 @@ fun CategoryAddEditScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { requestBack() }) {
+                    IconButton(
+                        // Double-tap guard (dropUnlessResumed - see HomeScreen).
+                        onClick = dropUnlessResumed { requestBack() }
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.close_content_description),
@@ -180,26 +206,33 @@ fun CategoryAddEditScreen(
                 },
                 actions = {
                     TextButton(
-                        onClick = {
-                            val trimmed = nameState.text.toString().trim()
-                            val duplicate =
-                                categories.any {
-                                    it.name.equals(trimmed, ignoreCase = true) &&
-                                        it.id != categoryId
+                        // Double-tap guard (dropUnlessResumed - see HomeScreen): save +
+                        // navigate back is one atomic action, and by the time a second tap
+                        // arrives the screen should already be gone. Without the guard a
+                        // rapid double tap re-runs the save and pops the category list too.
+                        onClick =
+                            dropUnlessResumed {
+                                val trimmed = nameState.text.toString().trim()
+                                val duplicate =
+                                    categories.any {
+                                        it.name.equals(trimmed, ignoreCase = true) &&
+                                            it.id != categoryId
+                                    }
+                                if (duplicate) {
+                                    nameErrorRes = R.string.category_name_error_duplicate
+                                    nameErrorText = nameState.text.toString()
+                                    return@dropUnlessResumed
                                 }
-                            if (duplicate) {
-                                nameErrorRes = R.string.category_name_error_duplicate
-                                return@TextButton
-                            }
-                            nameErrorRes = null
-                            viewModel.upsertCategory(
-                                trimmed,
-                                autoCorrect,
-                                capitalization,
-                                categoryId,
-                            )
-                            onBack()
-                        },
+                                nameErrorRes = null
+                                nameErrorText = null
+                                viewModel.upsertCategory(
+                                    trimmed,
+                                    autoCorrect,
+                                    capitalization,
+                                    categoryId,
+                                )
+                                onBack()
+                            },
                         enabled = nameState.text.isNotBlank(),
                     ) {
                         Text(stringResource(R.string.save))

@@ -19,9 +19,6 @@ interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY ordering ASC, id ASC")
     fun observeAllCategories(): Flow<List<CategoryEntity>>
 
-    @Query("SELECT * FROM category WHERE enabled = true")
-    fun observeAllEnabledCategories(): Flow<List<CategoryEntity>>
-
     // Wrapped in a transaction so bulk updates are atomic.
     @Transaction @Update suspend fun updateCategories(categories: List<CategoryEntity>)
 

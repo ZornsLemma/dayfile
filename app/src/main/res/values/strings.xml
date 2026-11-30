@@ -30,6 +30,8 @@
     <string name="button_restore">Restore</string>
     <string name="button_select_backup_file">Select file</string>
     <string name="message_an_unknown_error_occurred">An unknown error occurred.</string>
+    <string name="message_an_error_occurred_backing_up">An error occurred while backing up.</string>
+    <string name="message_an_error_occurred_restoring">An error occurred while restoring.</string>
     <string name="delete">Delete</string>
     <string name="delete_category_title">Delete category “%1$s”?</string>
     <string name="delete_category_message_no_entries">This category has no entries. Deleting it cannot be undone.</string>
@@ -56,6 +58,153 @@
     <string name="export_supporting">Export your data to a CSV file</string>
     <string name="export_success">Export complete.</string>
     <string name="backup_success">Backup complete.</string>
+    <string name="backup_location_no_longer_accessible">The selected backup folder is no longer accessible. Choose it again in Settings, under Automated backups.</string>
+    <string name="menu_backup_now">Backup now</string>
+    <string name="settings_section_automated_backups">Automated backups</string>
+    <string name="settings_backup_location_title">Backup location</string>
+    <string name="settings_backup_location_none">No folder selected</string>
+    <string name="settings_backup_location_unavailable">%1$s (not currently accessible)</string>
+    <plurals name="settings_backup_frequency_days">
+        <item quantity="one">Back up every day</item>
+        <item quantity="other">Back up every %1$d days</item>
+    </plurals>
+    <!-- Friendly labels for the trimmed frequency set. "Month" is 31 days, matching the
+         stored option and the retention labels; WorkManager's period is fixed-length, so
+         this is a friendly approximation rather than a calendar month. -->
+    <string name="settings_backup_frequency_week">Back up every week</string>
+    <string name="settings_backup_frequency_2_weeks">Back up every 2 weeks</string>
+    <string name="settings_backup_frequency_month">Back up every month</string>
+    <!-- Phase 4: the combined automation tile and two-dropdown dialog (US English drafts
+         pending the maintainer's wording pass). Both dropdowns carry M3 floating labels
+         (the documented exposed-dropdown pattern) with 16 dp between the fields, superseding
+         the earlier no-label draft; the retention helper line is the retention field's
+         supportingText, attached to the field it describes. -->
+    <string name="settings_backup_automation_title">Backup schedule</string>
+    <string name="settings_backup_automation_state_off">No automatic backups</string>
+    <string name="settings_backup_automation_not_deleting">not deleting old backups</string>
+    <plurals name="settings_backup_automation_keep_for">
+        <item quantity="one">keep backups for one day</item>
+        <item quantity="other">keep backups for %1$d days</item>
+    </plurals>
+    <string name="settings_backup_automation_frequency_label">Back up</string>
+    <string name="settings_backup_automation_checking">Checking…</string>
+    <plurals name="settings_backup_automation_frequency_option">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <string name="settings_backup_automation_frequency_week">Every week</string>
+    <string name="settings_backup_automation_frequency_2_weeks">Every 2 weeks</string>
+    <string name="settings_backup_automation_frequency_month">Every month</string>
+    <string name="settings_backup_automation_retention_label">Keep old backups</string>
+    <string name="settings_backup_automation_retention_keep_all_option">Keep all</string>
+    <!-- Fixed-duration dropdown option labels, shared by every "pick a duration" dropdown
+         (backup retention, history retention) so the same duration always reads the same way.
+         One string per option; the names carry the day count - that is what the settings
+         store - while the text is the friendly duration the user reads, so a wording change
+         never breaks the mapping to the stored value. The month/year day counts are
+         deliberately generous - 31/93/183/366 cover any run of whole calendar months or
+         years - so a backup outlives the label a user would assume from it rather than dying
+         early. Strings not yet exercised by any dropdown (2 days) are kept here
+         alongside the rest so the family stays complete. -->
+    <string name="option_1_day">1 day</string>
+    <string name="option_2_days">2 days</string>
+    <string name="option_3_days">3 days</string>
+    <string name="option_7_days">1 week</string>
+    <string name="option_14_days">2 weeks</string>
+    <string name="option_31_days">1 month</string>
+    <string name="option_93_days">3 months</string>
+    <string name="option_183_days">6 months</string>
+    <string name="option_366_days">1 year</string>
+    <!-- Defensive fallback for a day count the named strings above don't cover (say, a
+         stored value from before the option set changed). Never rendered for the shipped
+         options; worst case is a plain day count in the dropdown, not a crash. -->
+    <plurals name="option_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- The same options as the tile subtitle's retention fragment, phrased for that
+         context. Separate strings rather than reusing the dropdown labels: a fragment
+         spliced into the subtitle needs its own translatable wording, not a menu label
+         pressed into service as prose. -->
+    <string name="settings_backup_automation_keep_for_7_days">keep backups for a week</string>
+    <string name="settings_backup_automation_keep_for_14_days">keep backups for 2 weeks</string>
+    <string name="settings_backup_automation_keep_for_31_days">keep backups for a month</string>
+    <string name="settings_backup_automation_keep_for_93_days">keep backups for 3 months</string>
+    <string name="settings_backup_automation_keep_for_183_days">keep backups for 6 months</string>
+    <string name="settings_backup_automation_keep_for_366_days">keep backups for a year</string>
+    <string name="backup_retention_warning_title">Delete old backups?</string>
+    <!-- %1$d is the number of tracked backup files the prospective policy would delete,
+         computed at OK from the existence sweep taken when the dialog opened. -->
+    <plurals name="backup_retention_warning_message">
+        <item quantity="one">There is one old backup which might be deleted automatically with these settings.</item>
+        <item quantity="other">There are %1$d old backups which might be deleted automatically with these settings.</item>
+    </plurals>
+    <!-- Shown when the existence sweep failed, so the count is unknown. The warning still
+         fires (fail-closed) and the user can Continue or Cancel. -->
+    <string name="backup_retention_warning_unknown">Could not check how many old backups would be deleted.</string>
+    <!-- Shown after the SAF picker returns a folder that already holds tracked backups which
+         the current retention policy would delete. Continue commits the new location; Cancel
+         keeps the previous one. %1$d is the prospective deletion count. -->
+    <string name="backup_location_warning_title">Use this folder?</string>
+    <plurals name="backup_location_warning_message">
+        <item quantity="one">This folder contains one old backup which will be deleted automatically under your current settings.</item>
+        <item quantity="other">This folder contains %1$d old backups which will be deleted automatically under your current settings.</item>
+    </plurals>
+    <string name="button_continue">Continue</string>
+    <string name="backup_log_title">Backup event log</string>
+    <string name="backup_log_empty">No automated backup attempts have been logged yet.</string>
+    <string name="backup_log_event_succeeded">Automatic backup succeeded</string>
+    <string name="backup_log_event_failed">Automatic backup failed</string>
+    <string name="backup_log_event_cleanup_failed">The partially written backup file could not be deleted.</string>
+    <!-- Phase 4 retention drafts (US English only; translations land in the pre-release pass). -->
+    <plurals name="backup_cleanup_summary_removed">
+        <item quantity="one">Removed one old backup</item>
+        <item quantity="other">Removed %1$d old backups</item>
+    </plurals>
+    <plurals name="backup_cleanup_summary_not_removed">
+        <item quantity="one">Could not remove one old backup</item>
+        <item quantity="other">Could not remove %1$d old backups</item>
+    </plurals>
+    <string name="backup_cleanup_file_not_removed">could not be removed</string>
+    <!-- The name of the notification channel for automated-backup failures. -->
+    <string name="backup_notification_channel_name">Backup problems</string>
+    <string name="settings_backup_notifications_title">Failure notifications</string>
+    <string name="settings_backup_notifications_supporting">Get a notification when an automatic backup fails</string>
+    <!-- Availability hint: shown when the app-level notifications toggle in system settings is
+         off. A hint, not a state change - the switch is never moved by it. -->
+    <string name="settings_backup_notifications_unavailable">Notifications are turned off in your system settings</string>
+    <!-- Shown after a notification-permission request comes back refused. The wording is
+         deliberately vague about WHY the request did not grant: the app cannot distinguish
+         "the user denied the system's dialog" from "Android has stopped showing the dialog
+         altogether" (it auto-denies silently after two consecutive refusals), so the sentence must
+         be true in both cases. Do not make it name a cause or say the dialog "did not
+         appear" - the vagueness is load-bearing, not accidental, and translators must
+         preserve it. -->
+    <string name="settings_backup_notifications_dialog_text">To show failure notifications, the app needs permission to send notifications. You can allow them in your device\'s settings.</string>
+    <string name="settings_backup_notifications_open_settings">Open settings</string>
+    <string name="backup_log_scroll_to_top_content_description">Scroll to top</string>
+    <string name="settings_backup_log_title">View backup event log</string>
+    <string name="backup_banner_grant_title">Backup folder is not accessible</string>
+    <string name="backup_banner_grant_body">Choose the backup folder again in Settings, under Automated backups.</string>
+    <string name="backup_banner_failure_title">Last automatic backup failed</string>
+    <!-- %1$s is a localized date (the newest successful automatic backup). -->
+    <string name="backup_banner_failure_last_success">Last successful automatic backup: %1$s</string>
+    <string name="backup_banner_failure_never_succeeded">No successful automatic backup yet</string>
+    <string name="backup_banner_stalled_title">Automatic backups may have stopped</string>
+    <!-- %1$s is a localized date (the newest attempt, or when automation was configured if
+         nothing has ever been attempted); %2$d is the configured interval in days and selects
+         the quantity - the "one" item deliberately reads "every day" without repeating the
+         number. The title and text deliberately talk about attempts rather than backups and
+         avoid "stale"/"overdue": failing attempts are the failure card's job, and both those
+         words also describe chronic failures. -->
+    <plurals name="backup_banner_stalled_text">
+        <item quantity="one">No attempt to run an automatic backup since %1$s; expected every day.</item>
+        <item quantity="other">No attempt to run an automatic backup since %1$s; expected every %2$d days.</item>
+    </plurals>
+    <string name="backup_banner_stalled_power_hint">Some devices restrict background apps to save power, which can stop scheduled backups from running. Check the device\'s battery optimization settings.</string>
+    <string name="backup_banner_open_settings">Open Settings</string>
+    <string name="backup_banner_open_log">View log</string>
+    <string name="backup_banner_dismiss">Dismiss</string>
     <string name="settings_bom_title">Include BOM in CSV</string>
     <string name="settings_bom_supporting_on">Improves compatibility with Excel</string>
     <string name="settings_bom_supporting_off">Better for scripts, Unix tools, and general use</string>
@@ -112,13 +261,17 @@
     <string name="history_empty_filtered">No history for this category on this date.</string>
     <string name="history_filter_label">Category</string>
     <string name="history_include_deleted">Include deleted categories</string>
-    <plurals name="settings_history_retention_title">
-        <item quantity="one">Keep history for one day</item>
-        <item quantity="other">Keep history for %1$d days</item>
-    </plurals>
-    <string name="settings_history_retention_supporting">Edit history is kept for this many days</string>
-    <string name="settings_history_retention_dialog_title">Keep history for (days)</string>
-    <string name="settings_history_retention_zero_subtitle">Cleared after a short break from the app</string>
+    <!-- One title shared by the settings tile and the dialog. The tile's subtitle is the
+         current selection as a friendly duration from the shared option-label family
+         (Briefly, 1 week, ...), like Backup location showing the selected folder; a stored
+         day count outside the option set falls back to a plain plural rather than crashing. -->
+    <string name="settings_history_retention_title">History retention</string>
+    <string name="settings_history_retention_label">Keep history</string>
+    <!-- The 0 option. Deliberately vague rather than literal ("cleared on next reset"): the
+         wipe happens on the background reset, which can be minutes away, and the vagueness
+         avoids over-promising exact timing to users with stringent privacy expectations
+         while still conveying "very short" to everyone else. -->
+    <string name="settings_history_retention_briefly_option">Briefly</string>
     <string name="settings_clear_history_title">Clear all history</string>
     <string name="settings_clear_history_supporting">Permanently delete all recovery history</string>
     <string name="settings_clear_history_confirm_message">This will permanently delete all recovery history for every date. This cannot be undone.</string>

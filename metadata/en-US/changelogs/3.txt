@@ -1,0 +1,7 @@
+- Increase the maximum size of a single entry from 0.5K to 4K.
+
+- Add automatic backup and cleanup options.
+
+- Use dropdown instead of free text entry for the history retention period.
+
+- Fix some minor "double tap navigation" issues.

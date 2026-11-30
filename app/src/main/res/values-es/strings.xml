@@ -102,13 +102,7 @@
     <string name="history_empty_filtered">No hay historial para esta categoría en esta fecha.</string>
     <string name="history_filter_label">Categoría</string>
     <string name="history_include_deleted">Incluir categorías eliminadas</string>
-    <plurals name="settings_history_retention_title">
-        <item quantity="one">Conservar el historial durante un día</item>
-        <item quantity="other">Conservar el historial durante %1$d días</item>
-    </plurals>
-    <string name="settings_history_retention_supporting">El historial de cambios se conserva durante este número de días</string>
-    <string name="settings_history_retention_dialog_title">Conservar el historial durante (días)</string>
-    <string name="settings_history_retention_zero_subtitle">Se borra después de un breve periodo sin usar la aplicación</string>
+    <string name="settings_history_retention_title">Retención del historial</string>
     <string name="settings_clear_history_title">Borrar todo el historial</string>
     <string name="settings_clear_history_supporting">Eliminar permanentemente todo el historial de recuperación</string>
     <string name="settings_clear_history_confirm_message">Esto eliminará permanentemente todo el historial de recuperación de todas las fechas. No se puede deshacer.</string>
@@ -121,4 +115,121 @@
     <string name="default_category_diet">Alimentación</string>
     <string name="default_category_exercise">Ejercicio</string>
     <string name="default_category_miscellaneous">Varios</string>
+
+    <string name="message_an_error_occurred_backing_up">Se ha producido un error al crear la copia de seguridad.</string>
+    <string name="message_an_error_occurred_restoring">Se ha producido un error al restaurar.</string>
+
+    <string name="backup_location_no_longer_accessible">La carpeta de copias de seguridad seleccionada ya no está disponible. Vuelve a seleccionarla en Ajustes, en Copias de seguridad automáticas.</string>
+    <string name="menu_backup_now">Hacer copia ahora</string>
+    <string name="settings_section_automated_backups">Copias de seguridad automáticas</string>
+    <string name="settings_backup_location_title">Ubicación de las copias de seguridad</string>
+    <string name="settings_backup_location_none">Ninguna carpeta seleccionada</string>
+    <string name="settings_backup_location_unavailable">%1$s (no disponible actualmente)</string>
+
+    <plurals name="settings_backup_frequency_days">
+        <item quantity="one">Cada día</item>
+        <item quantity="other">Cada %1$d días</item>
+    </plurals>
+    <string name="settings_backup_frequency_week">Cada semana</string>
+    <string name="settings_backup_frequency_2_weeks">Cada 2 semanas</string>
+    <string name="settings_backup_frequency_month">Cada mes</string>
+
+    <string name="settings_backup_automation_title">Programación de copias de seguridad</string>
+    <string name="settings_backup_automation_state_off">Desactivada</string>
+    <string name="settings_backup_automation_not_deleting">No eliminar copias antiguas</string>
+    <plurals name="settings_backup_automation_keep_for">
+        <item quantity="one">Conservar 1 día</item>
+        <item quantity="other">Conservar %1$d días</item>
+    </plurals>
+    <string name="settings_backup_automation_frequency_label">Frecuencia</string>
+    <string name="settings_backup_automation_checking">Comprobando…</string>
+    <plurals name="settings_backup_automation_frequency_option">
+        <item quantity="one">Cada día</item>
+        <item quantity="other">Cada %1$d días</item>
+    </plurals>
+    <string name="settings_backup_automation_frequency_week">Cada semana</string>
+    <string name="settings_backup_automation_frequency_2_weeks">Cada 2 semanas</string>
+    <string name="settings_backup_automation_frequency_month">Cada mes</string>
+    <string name="settings_backup_automation_retention_label">Conservar copias</string>
+    <string name="settings_backup_automation_retention_keep_all_option">Conservar todas</string>
+
+    <string name="option_1_day">1 día</string>
+    <string name="option_2_days">2 días</string>
+    <string name="option_3_days">3 días</string>
+    <string name="option_7_days">1 semana</string>
+    <string name="option_14_days">2 semanas</string>
+    <string name="option_31_days">1 mes</string>
+    <string name="option_93_days">3 meses</string>
+    <string name="option_183_days">6 meses</string>
+    <string name="option_366_days">1 año</string>
+    <plurals name="option_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+
+    <string name="settings_backup_automation_keep_for_7_days">Conservar 1 semana</string>
+    <string name="settings_backup_automation_keep_for_14_days">Conservar 2 semanas</string>
+    <string name="settings_backup_automation_keep_for_31_days">Conservar 1 mes</string>
+    <string name="settings_backup_automation_keep_for_93_days">Conservar 3 meses</string>
+    <string name="settings_backup_automation_keep_for_183_days">Conservar 6 meses</string>
+    <string name="settings_backup_automation_keep_for_366_days">Conservar 1 año</string>
+
+
+    <string name="backup_retention_warning_title">¿Eliminar las copias de seguridad antiguas?</string>
+    <plurals name="backup_retention_warning_message">
+        <item quantity="one">Hay una copia de seguridad antigua que podría eliminarse automáticamente con esta configuración.</item>
+        <item quantity="other">Hay %1$d copias de seguridad antiguas que podrían eliminarse automáticamente con esta configuración.</item>
+    </plurals>
+    <string name="backup_retention_warning_unknown">No se ha podido comprobar cuántas copias de seguridad antiguas se eliminarían.</string>
+
+    <string name="backup_location_warning_title">¿Usar esta carpeta?</string>
+    <plurals name="backup_location_warning_message">
+        <item quantity="one">Esta carpeta contiene una copia de seguridad antigua que se eliminará automáticamente con la configuración actual.</item>
+        <item quantity="other">Esta carpeta contiene %1$d copias de seguridad antiguas que se eliminarán automáticamente con la configuración actual.</item>
+    </plurals>
+    <string name="button_continue">Continuar</string>
+
+    <string name="backup_log_title">Registro de copias</string>
+    <string name="backup_log_empty">Todavía no se ha registrado ningún intento de crear una copia de seguridad automática.</string>
+    <string name="backup_log_event_succeeded">Copia de seguridad automática creada correctamente</string>
+    <string name="backup_log_event_failed">Error al crear la copia de seguridad automática</string>
+    <string name="backup_log_event_cleanup_failed">No se ha podido eliminar el archivo de copia de seguridad escrito parcialmente.</string>
+
+    <plurals name="backup_cleanup_summary_removed">
+        <item quantity="one">Se eliminó una copia de seguridad antigua</item>
+        <item quantity="other">Se eliminaron %1$d copias de seguridad antiguas</item>
+    </plurals>
+    <plurals name="backup_cleanup_summary_not_removed">
+        <item quantity="one">No se pudo eliminar una copia de seguridad antigua</item>
+        <item quantity="other">No se pudieron eliminar %1$d copias de seguridad antiguas</item>
+    </plurals>
+    <string name="backup_cleanup_file_not_removed">no se pudo eliminar</string>
+
+    <string name="backup_notification_channel_name">Problemas con las copias de seguridad</string>
+    <string name="settings_backup_notifications_title">Notificaciones de errores</string>
+    <string name="settings_backup_notifications_supporting">Recibe una notificación cuando falla una copia de seguridad automática</string>
+    <string name="settings_backup_notifications_unavailable">Las notificaciones están desactivadas en los ajustes del dispositivo</string>
+    <string name="settings_backup_notifications_dialog_text">Para mostrar notificaciones de errores, la aplicación necesita permiso para enviar notificaciones. Puedes permitirlo en los ajustes de tu dispositivo.</string>
+    <string name="settings_backup_notifications_open_settings">Abrir ajustes</string>
+
+    <string name="backup_log_scroll_to_top_content_description">Desplazarse al principio</string>
+    <string name="settings_backup_log_title">Ver registro de copias de seguridad</string>
+
+    <string name="backup_banner_grant_title">La carpeta de copias de seguridad no está disponible</string>
+    <string name="backup_banner_grant_body">Vuelve a seleccionar la carpeta de copias de seguridad en Ajustes, en Copias de seguridad automáticas.</string>
+    <string name="backup_banner_failure_title">La última copia de seguridad automática falló</string>
+    <string name="backup_banner_failure_last_success">Última copia de seguridad automática completada correctamente: %1$s</string>
+    <string name="backup_banner_failure_never_succeeded">Todavía no se ha completado correctamente ninguna copia de seguridad automática</string>
+    <string name="backup_banner_stalled_title">Es posible que las copias de seguridad automáticas hayan dejado de ejecutarse</string>
+    <plurals name="backup_banner_stalled_text">
+        <item quantity="one">No se ha intentado crear una copia de seguridad automática desde %1$s; se esperaba un intento cada día.</item>
+        <item quantity="other">No se ha intentado crear una copia de seguridad automática desde %1$s; se esperaba un intento cada %2$d días.</item>
+    </plurals>
+    <string name="backup_banner_stalled_power_hint">Algunos dispositivos restringen la actividad de las aplicaciones en segundo plano para ahorrar batería, lo que puede impedir que se ejecuten las copias de seguridad programadas. Comprueba los ajustes de optimización de batería del dispositivo.</string>
+    <string name="backup_banner_open_settings">Abrir ajustes</string>
+    <string name="backup_banner_open_log">Ver registro</string>
+    <string name="backup_banner_dismiss">Descartar</string>
+
+    <string name="settings_history_retention_label">Conservar el historial</string>
+    <string name="settings_history_retention_briefly_option">Durante poco tiempo</string>
 </resources>

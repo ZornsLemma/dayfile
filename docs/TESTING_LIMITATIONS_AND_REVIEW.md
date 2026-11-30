@@ -242,7 +242,10 @@ test comments that discovered it:
   (alpha 0.38) rendering of disabled categories is invisible to Compose semantics; the behaviour
   of the add/edit form across rotation is not verified automatically (its state is
   `rememberSaveable` / `rememberTextFieldState`, so it is *meant* to survive, but nothing asserts
-  it — rotation belongs on the manual checklist); real `NavController` routing
+  it — rotation belongs on the manual checklist; the same applies to the duplicate-name error,
+  which survives an unchanged text across rotation via its paired `nameErrorRes`/`nameErrorText`
+  saveables and is cleared by any text edit — worth one QA rotation with the error showing);
+  real `NavController` routing
   (route-argument parsing, back-stack scoping of the shared `CategoryEditViewModel`) is
   deliberately untested — the list↔form interaction is covered by the state-swapped switcher
   (section 1), and route wiring misconfigurations fail loudly under manual use.

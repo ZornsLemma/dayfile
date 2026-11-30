@@ -30,6 +30,25 @@ You do *NOT* *EVER* give detailed analyses of code you have a skeleton outline o
 
 ---
 
+# The build environment: no compiler, and do not acquire one
+
+There is no compiler, JDK or Android SDK available to you, and there is no way for you to run
+this project's build or its tests. This is a deliberate property of the working arrangement, not
+an oversight to engineer around.
+
+* Do not download, install or otherwise provision a compiler, JDK, Android SDK or any other
+  build tooling — not even temporarily, and not even though network access may exist.
+* You are free to create small local tools (scripts in languages the environment does have) to
+  help with your work — testing, calculating, inspecting, verifying. That is different from
+  acquiring the project's real toolchain, which is out of bounds.
+* The division of labour: you write the code and its tests; the maintainer builds the project,
+  runs the test suites (JVM and instrumented), performs device QA, and reports results —
+  including compile errors and test failures — back to you. Write accordingly: code you cannot
+  compile yourself must still be correct by construction, and where you are unsure of an API or
+  a signature, say so explicitly rather than guessing silently.
+
+---
+
 # Primary objective
 
 Implement the behaviour described by `SPEC.md`.
@@ -66,7 +85,11 @@ The goal is not merely to produce working code, but to evolve a codebase that re
 
 Development proceeds in phases. For non-trivial work, present analysis and a plan first and wait for an explicit go-ahead. An instruction like "no code changes yet" is the intended flow, not an obstacle.
 
-There is no compiler available to you. I will build the project when necessary and report back. You are free to create small local tools to help you with your work, but DO NOT attempt to install a compiler or other build tools.
+The build environment is described under "The build environment" above: there is no compiler
+available to you, and the maintainer builds and reports back. You are free to create small local
+tools to help you with your work.
+
+Be honest. I want to work collaboratively with you to build the best result possible, not have my ego stroked. Push back if and when you disagree.
 
 # Interpreting TODO, REVIEW and ENHANCE comments
 
@@ -376,3 +399,11 @@ workflow-level, not content-level, so nothing above needs changing for a differe
 * Dotfiles and harness state (`.aider.*`, `.opencode-docker/`, chat logs, prompt history)
   are local tooling artefacts, not part of the project. They are not in git and should not
   be edited or reasoned about as if they were project files.
+
+---
+
+# Writing style
+
+Although much of the existing documentation and comments already follows the rather over-verbose formulaic pseudo-corporate style of much LLM output, the project prefers a professional collegial style. Comments like "// We carefully arrange the sequence of events so that being killed at any point leaves the system in a valid state. Note that step 3 cannot be moved any earlier because the floobler may be operating in parallel." are much better than comments which reference six different documents, an extended design discussion and will make a human reader's eyes glaze over. Include necessary detail, comments can be long and multi-paragraph where appropriate, but keep the scale and style of the project in mind.
+
+Write comments for a human maintainer, not as a summary of your reasoning. Prefer short, plain-English comments that explain non-obvious behaviour or intent. Don't narrate the implementation, restate the code, or introduce architectural terminology unless it's genuinely necessary. If a comment needs a paragraph to explain a small variable assignment, reconsider whether the code or the abstraction needs simplifying.

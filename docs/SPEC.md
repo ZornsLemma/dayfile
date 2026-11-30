@@ -61,12 +61,7 @@ The central concept is that information is grouped into logical days, and the pr
 
 # Current development status
 
-Version 0.1 is the first public release and is the version this document describes. All intended
-functionality exists and is believed to work, but as of writing it has not been used in anger by
-anyone other than the author, so treat the first public version as a period of bug reports rather
-than a finished product. The code carries no outstanding `TODO` or `REVIEW` comments;
-`docs/TESTING_LIMITATIONS_AND_REVIEW.md` and `docs/ROADMAP.md` record what is and is not covered
-instead.
+Version 0.1 is the current release, has been published and is the version this document describes. All intended functionality exists. We are currently finalising v0.2, which adds automatic backup functionality, and which is almost complete - it just requires some modest final QA and tidying before release.
 
 The specification itself will evolve alongside the application, although large changes are not likely at this stage.
 
@@ -232,6 +227,34 @@ and an "include deleted categories" toggle are available; both are persisted and
 defaults after a 10-minute background. There is no in-app "restore" action; recovery is
 performed by the user through copy and paste.
 
+## Backups
+
+A manual backup and restore are available from within the settings screen.
+
+An optional automatic backup can be configured via the settings screen as well.
+- The user configures a backup location and grants access via Android SAF.
+- The user configures a backup frequency (which can be "none" to disable this)
+- The user configures an optional backup retention period (which can be "infinite") after which automatic backups are deleted.
+
+Automatic backups are scheduled via Android's work manager.
+
+To reduce the chances of automatic backup deletion ever removing a file which was valuable, the app does not use wildcard matching. It maintains a record of every file it has created and only ever deletes those files. Automatic backup deletion occurs only *after* a successful backup, to avoid automatic deletion slowly eroding the accumulated supply of older backups down to nothing when they are not being replaced.
+
+An optional failure notification can be shown if an automated backup fails.
+
+An internal log is maintained of automatic backups, allowing the user to see what happened in terms of successful and failed automatic backups and what was deleted.
+
+A banner on the home screen shows the user when:
+- automatic backups are not being run for some reason (e.g. the Android OS has decided to intervene to save battery)
+- the configured backup location is not accessible
+- automatic backups have failed
+
+The user can initiate a pseudo-automatic backup via a "Backup now" option on the home screen overflow menu - unlike the manual backup within settings, this does not prompt for a backup location or allow the user to override the filename, it uses the same location and naming convention as the automatic backup. These backups are eligible for automatic deletion (unlike those created via explicit manual backups where the user selects a location and filename) if enabled.
+
+The app relies on SAF's behaviour where more than one backup with the same filename would exist, which will typically be to create a (1) style suffix on the filename. 
+
+When the user reduces the automatic backup retention period, existing backups may suddenly become eligible for deletion en masse. A warning is shown before the change is committed, including a count of the files affected within the current location grant. Separately, when the user selects a new backup location, the app checks whether that folder already holds tracked backups which the current retention period would delete. If it does, the app asks for confirmation before switching, showing how many old backups would be affected; the new location is only adopted if the user continues, so a scheduled backup cannot delete the folder's old files while the user is deciding. Cancelling keeps the previous location.
+
 # Visual design
 
 The application follows Material Design 3.
@@ -379,7 +402,7 @@ Supporting older devices is desirable. The application has modest resource requi
 # Database upgrades
 
 Version 0.1 is the first public release. It ships both databases at Room schema version 1, with no
-migrations, and it has no established body of production data behind it yet.
+migrations, and it has no established body of production data behind it yet. Version 0.2 is the second public release but does not change either of those databases. It adds a new internal system database (used to keep the record of "which files we created via auto-backup").
 
 From that release onwards, though, real user data exists, and preserving it is a primary engineering
 requirement. Adding a migration is therefore a deliberate decision rather than a free change, and the
@@ -391,3 +414,6 @@ A migration is only ever needed to carry data between two *released* builds. The
 most one version bump and one migration however much the schema is revised while it is being built;
 `AI_GUIDELINES.md` spells that out in full, since the obvious mistake is writing a migration for
 every intermediate version that only ever existed on a development machine.
+
+---
+

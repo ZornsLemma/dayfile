@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import app.zornslemma.dayfile.R
 
 @Composable
@@ -41,7 +42,8 @@ fun LegalScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_legal_information)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    // dropUnlessResumed on navigation-causing clicks: see HomeScreen.
+                    IconButton(onClick = dropUnlessResumed(block = onBack)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_content_description),

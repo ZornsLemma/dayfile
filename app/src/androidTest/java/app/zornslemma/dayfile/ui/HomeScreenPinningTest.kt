@@ -40,7 +40,7 @@ class HomeScreenPinningTest : BaseHomeScreenTest() {
     fun cursorMovementAloneDoesNotWriteHistoryOrEntries() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        launchHomeScreen(buildHomeViewModel { now })
+        launchHomeScreen(buildHomeViewModel(clock = { now }))
 
         type(1L, "ab")
         waitUntilHistory(1L, today, listOf("ab"))
@@ -72,7 +72,7 @@ class HomeScreenPinningTest : BaseHomeScreenTest() {
     fun disposedAndRecreatedFieldReseedsFromDatabaseWithoutTakingFocus() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        val homeViewModel = buildHomeViewModel { now }
+        val homeViewModel = buildHomeViewModel(clock = { now })
         launchHomeScreen(homeViewModel)
 
         type(1L, "foo")
@@ -146,7 +146,7 @@ class HomeScreenPinningTest : BaseHomeScreenTest() {
     fun uiStateReemissionDoesNotReseedComposedField() {
         seedCategory(id = 1, name = "Diet", ordering = 0)
 
-        val homeViewModel = buildHomeViewModel { now }
+        val homeViewModel = buildHomeViewModel(clock = { now })
         launchHomeScreen(homeViewModel)
 
         type(1L, "foo")
