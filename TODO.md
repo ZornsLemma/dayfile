@@ -52,3 +52,60 @@ It's possible to get banner for both "Last automatic backup failed" with a sub-t
 
 
 During testing I once saw automatic backups not being executed (and I had a banner about it) but I could never reproduce it. Just for the record, if this happens again, try running: adb shell dumpsys jobscheduler
+
+
+=== Lint follow-up (next development phase, whenever that starts) — added 2026-12-01
+
+v0.2 shipped with the `lint` CI job red. That job is `continue-on-error`/advisory
+by design (see ci.yml), so it blocked nothing and none of the findings affect
+behaviour or data. This is a "do it when convenient, on the main line" bucket —
+not a v0.2.1 branch, which would just be forgotten. The full report is
+regenerable any time with `./gradlew lintDebug`; it lands at
+`app/build/reports/lint-results-debug.txt` (plus .html/.xml/.sarif).
+
+1. CI: retain the lint reports.
+   The lint job uploads nothing, so the Actions log only ever shows the first
+   error (Gradle stops there) and the full report dies with the runner. Add an
+   artifact upload after the "Android lint" step in `.github/workflows/ci.yml`:
+
+       - name: Upload lint reports
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+           name: lint-reports
+           path: |
+             app/build/reports/lint-results-debug.*
+             app/build/intermediates/lint_intermediate_text_report/**
+           retention-days: 14
+
+   `if: always()` because the lint task exits non-zero. Deliberately NOT doing:
+   printing the report into the log (too noisy), or SARIF upload to GitHub code
+   scanning (overkill for a solo project, and needs security-events: write).
+
+2. The two errors.
+   - `BackupNotifications.kt:82` MissingPermission on
+     `NotificationManagerCompat.from(...).notify(...)`. This is a lint false
+     positive, not a bug: the whole call sits in try/catch(Exception), the design
+     notes (docs/BACKUP_V2_NOTES.md, "Notifications (phase 3)") record that
+     notify() is a silent no-op when notifications are disabled, and revocation
+     was device-tested. Do NOT add a runtime permission check here — that would
+     change behaviour for no benefit. Silence with
+     `@SuppressLint("MissingPermission")` on the function (or a lint baseline) if
+     a green job is wanted.
+   - `HomeScreen.kt:318` LocalContextGetResourceValueCall: `context.getString(
+     state.messageResId)` inside a LaunchedEffect, where context is
+     LocalContext.current. Real but minor (transient snackbar text could be stale
+     after a Configuration change). Fix by resolving the string in composition
+     (stringResource) and passing it into the effect, rather than calling
+     getString on the captured context.
+
+3. The 49 warnings + 1 hint are cosmetic/informational and re-listable by
+   re-running lint, so not enumerated here. Categories: dependency-version
+   notices, OldTargetApi (targetSdk 36 vs 37), long vector paths in the
+   launcher/notification icons, UseKtx (Uri.parse -> String.toUri), Spanish
+   plural "many" completeness, Compose ModifierParameter naming, one unused
+   string (option_2_days), ObsoleteSdkInt (mipmap-anydpi-v26), a trivial
+   mutableStateOf -> mutableIntStateOf hint, and two StaticFieldLeak warnings on
+   the ViewModels' `context` fields that are false positives (it is the
+   application context, per the class comments). Tidy opportunistically; none of
+   it gates anything.
